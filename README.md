@@ -1,3 +1,5 @@
+> Modified version of [cosmo-jar/Image-Display](https://github.com/cosmo-jar/Image-Display), changed on 2026-12-26: images work in TAB 6.1.1 and newer, with MiniMessage support enabled.
+
 <img width="2172" height="724" alt="logoooooo" src="https://github.com/user-attachments/assets/4807e40f-a056-4f3b-aafe-d5d9a86a6deb" />
 
 <p align="center">
@@ -164,17 +166,6 @@ and more....
 
 ### Notes
 
-* If you use plugin TAB then has  default MiniMessage support enabled for components — image rendering not work in prefixes/suffixes. Disable it in TAB config:
-
-```yaml
-components:
-  minimessage-support: false
-```
-
-Then run the command
-
-```text
-/tab reload
-```
+* TAB 6.1.1 or newer is needed for images in prefixes and suffixes. MiniMessage support in TAB can stay enabled.
 * Support for multiple localizations
 * I recommend fonts: Minecraftia, Press Start 2P, any bitmap-style or default font in pixel art style..
