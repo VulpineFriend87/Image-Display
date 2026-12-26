@@ -1,4 +1,4 @@
-> Modified version of [cosmo-jar/Image-Display](https://github.com/cosmo-jar/Image-Display), changed on 2026-12-26: images work in TAB 6.1.1 and newer, with MiniMessage support enabled, and in player chat on Minecraft 26.3.
+> Modified version of [cosmo-jar/Image-Display](https://github.com/cosmo-jar/Image-Display), changed on 2026-12-26: images work in TAB 6.1.1 and newer, with MiniMessage support enabled, and in player chat on Minecraft 26.3. The image name can contain other placeholders, like `%imagedisplay_level-{player_level}%`.
 
 <img width="2172" height="724" alt="logoooooo" src="https://github.com/user-attachments/assets/4807e40f-a056-4f3b-aafe-d5d9a86a6deb" />
 
