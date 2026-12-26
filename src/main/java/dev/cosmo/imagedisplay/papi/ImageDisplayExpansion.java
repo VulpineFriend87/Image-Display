@@ -2,6 +2,7 @@ package dev.cosmo.imagedisplay.papi;
 
 import dev.cosmo.imagedisplay.ImageDisplay;
 import dev.cosmo.imagedisplay.api.ImageDisplayApi;
+import me.clip.placeholderapi.PlaceholderAPI;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
@@ -51,7 +52,7 @@ public final class ImageDisplayExpansion extends PlaceholderExpansion {
             return String.join(",", api.getTextureIds());
         }
 
-        String id = stripKnownSuffix(params.trim().toLowerCase());
+        String id = stripKnownSuffix(PlaceholderAPI.setBracketPlaceholders(player, params).trim().toLowerCase());
         if (!api.hasTexture(id)) {
             return "";
         }
