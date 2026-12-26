@@ -18,10 +18,13 @@ import java.util.List;
 import java.util.Locale;
 import dev.cosmo.imagedisplay.api.ImageDisplayApi;
 import dev.cosmo.imagedisplay.i18n.MessageService;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.ItemLore;
 import java.util.Optional;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 
 public final class ProtocolLibComponentBridge {
@@ -52,7 +55,9 @@ public final class ProtocolLibComponentBridge {
                 PacketType.Play.Server.PLAYER_LIST_HEADER_FOOTER,
                 PacketType.Play.Server.SCOREBOARD_OBJECTIVE,
                 PacketType.Play.Server.SCOREBOARD_TEAM,
-                PacketType.Play.Server.ENTITY_METADATA
+                PacketType.Play.Server.ENTITY_METADATA,
+                PacketType.Play.Server.WINDOW_ITEMS,
+                PacketType.Play.Server.SET_SLOT
         ) {
             @Override
             public void onPacketSending(PacketEvent event) {
@@ -81,6 +86,10 @@ public final class ProtocolLibComponentBridge {
         PacketContainer packet = event.getPacket();
         Player viewer = event.getPlayer();
         PacketType packetType = packet.getType();
+        if (PacketType.Play.Server.WINDOW_ITEMS.equals(packetType) || PacketType.Play.Server.SET_SLOT.equals(packetType)) {
+            processItems(packet, viewer);
+            return;
+        }
         processWrappedModifier(packet.getChatComponents(), viewer);
         if (PacketType.Play.Server.CHAT.equals(packetType)) {
             processOptionalComponents(packet, viewer);
@@ -94,6 +103,71 @@ public final class ProtocolLibComponentBridge {
         if (isPlayerInfoType(packetType)) {
             processPlayerInfoData(packet, viewer);
         }
+    }
+
+    /**
+     * Replaces tokens in the names and lore of items, used by menus.
+     */
+    private void processItems(PacketContainer packet, Player viewer) {
+        StructureModifier<List<ItemStack>> lists = packet.getItemListModifier();
+        for (int i = 0; i < lists.size(); i++) {
+            List<ItemStack> items = lists.readSafely(i);
+            if (items == null) {
+                continue;
+            }
+
+            boolean changed = false;
+            List<ItemStack> out = new ArrayList<>(items.size());
+            for (ItemStack item : items) {
+                ItemStack replaced = replaceItem(item, viewer);
+                changed |= replaced != item;
+                out.add(replaced);
+            }
+
+            if (changed) {
+                lists.write(i, out);
+            }
+        }
+
+        StructureModifier<ItemStack> single = packet.getItemModifier();
+        for (int i = 0; i < single.size(); i++) {
+            ItemStack item = single.readSafely(i);
+            ItemStack replaced = replaceItem(item, viewer);
+            if (replaced != item) {
+                single.write(i, replaced);
+            }
+        }
+    }
+
+    private ItemStack replaceItem(ItemStack item, Player viewer) {
+        if (item == null || item.isEmpty()) {
+            return item;
+        }
+
+        Component name = item.getData(DataComponentTypes.CUSTOM_NAME);
+        ItemLore lore = item.getData(DataComponentTypes.LORE);
+        Component newName = name == null ? null : api.replaceBridgeTokens(name, viewer);
+        List<Component> lines = lore == null ? List.of() : lore.lines();
+        List<Component> newLines = new ArrayList<>(lines.size());
+        boolean loreChanged = false;
+        for (Component line : lines) {
+            Component replaced = api.replaceBridgeTokens(line, viewer);
+            loreChanged |= replaced != line;
+            newLines.add(replaced);
+        }
+
+        if (newName == name && !loreChanged) {
+            return item;
+        }
+
+        ItemStack copy = item.clone();
+        if (newName != name) {
+            copy.setData(DataComponentTypes.CUSTOM_NAME, newName);
+        }
+        if (loreChanged) {
+            copy.setData(DataComponentTypes.LORE, ItemLore.lore(newLines));
+        }
+        return copy;
     }
 
     /**
