@@ -4,16 +4,21 @@ import dev.cosmo.imagedisplay.api.ImageDisplayApi;
 import dev.cosmo.imagedisplay.i18n.MessageService;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.ItemLore;
 import io.papermc.paper.event.player.AsyncChatEvent;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryCreativeEvent;
 import org.bukkit.event.inventory.PrepareAnvilEvent;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.inventory.ItemStack;
 
 public final class ChatPlaceholderPermissionListener implements Listener {
     private static final Pattern IMAGE_PLACEHOLDER_PATTERN = Pattern.compile("(?i)[%{]imagedisplay_([^%{}]*)([%{}])");
@@ -29,8 +34,7 @@ public final class ChatPlaceholderPermissionListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onAsyncChat(AsyncChatEvent event) {
-        String message = PlainTextComponentSerializer.plainText().serialize(event.message());
-        if (!canSend(event.getPlayer(), message)) {
+        if (!canSend(event.getPlayer(), plain(event.message()))) {
             event.setCancelled(true);
             sendNoPermission(event.getPlayer());
         }
@@ -57,6 +61,29 @@ public final class ChatPlaceholderPermissionListener implements Listener {
         if (event.getView().getPlayer() instanceof Player player && !canSend(player, event.getView().getRenameText())) {
             event.setResult(null);
         }
+    }
+
+    /**
+     * In creative mode the client sends whole items, with any name it wants.
+     */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onCreativeItem(InventoryCreativeEvent event) {
+        ItemStack item = event.getCursor();
+        if (item.isEmpty() || !(event.getWhoClicked() instanceof Player player)) {
+            return;
+        }
+
+        Component name = item.getData(DataComponentTypes.CUSTOM_NAME);
+        ItemLore lore = item.getData(DataComponentTypes.LORE);
+        boolean allowed = (name == null || canSend(player, plain(name)))
+                && (lore == null || lore.lines().stream().allMatch(line -> canSend(player, plain(line))));
+        if (!allowed) {
+            event.setCancelled(true);
+        }
+    }
+
+    private static String plain(Component component) {
+        return PlainTextComponentSerializer.plainText().serialize(component);
     }
 
     private void sendNoPermission(Player player) {
